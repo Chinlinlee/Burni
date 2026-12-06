@@ -64,18 +64,24 @@ function getDecodedTokenObj(token) {
             token,
             tokenAuthPluginConfig.jwt.secretKey,
             function (err, decoded) {
-                let tokenObj = decoded;
-                tokenObj.status = true;
-                tokenObj.message = "good";
                 if (err) {
                     if (err.name != "TokenExpiredError") {
-                        reject(err);
-                    } else {
-                        tokenObj.status = false;
-                        tokenObj.message = "token expired";
+                        return reject(err);
                     }
+                    // jwt.verify gives no payload for an expired token, so read it unverified
+                    return resolve(
+                        Object.assign({}, jwt.decode(token), {
+                            status: false,
+                            message: "token expired"
+                        })
+                    );
                 }
-                resolve(tokenObj);
+                return resolve(
+                    Object.assign({}, decoded, {
+                        status: true,
+                        message: "good"
+                    })
+                );
             }
         );
     });
